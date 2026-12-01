@@ -3,9 +3,13 @@ import { ProjectItem } from '../types';
 
 interface AddImageModalProps {
   isOpen: boolean;
+  isUnlocked: boolean;
+  onUnlock: () => void;
   onClose: () => void;
   onAddProject: (project: ProjectItem) => void;
 }
+
+const GALLERY_ACCESS_PASSWORD = 'Quickarc';
 
 const CATEGORY_SUGGESTIONS = [
   'Gates & Fencing',
@@ -56,9 +60,14 @@ const compressImageFile = (file: File): Promise<string> => {
 
 export const AddImageModal: React.FC<AddImageModalProps> = ({
   isOpen,
+  isUnlocked,
+  onUnlock,
   onClose,
   onAddProject,
 }) => {
+  const [passwordInput, setPasswordInput] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [passwordError, setPasswordError] = useState('');
   const [uploadMode, setUploadMode] = useState<'file' | 'url'>('file');
   const [imageSrc, setImageSrc] = useState('');
   const [imageUrlInput, setImageUrlInput] = useState('');
@@ -74,6 +83,9 @@ export const AddImageModal: React.FC<AddImageModalProps> = ({
   if (!isOpen) return null;
 
   const resetForm = () => {
+    setPasswordInput('');
+    setShowPassword(false);
+    setPasswordError('');
     setUploadMode('file');
     setImageSrc('');
     setImageUrlInput('');
@@ -88,6 +100,17 @@ export const AddImageModal: React.FC<AddImageModalProps> = ({
   const handleClose = () => {
     resetForm();
     onClose();
+  };
+
+  const handlePasswordSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (passwordInput === GALLERY_ACCESS_PASSWORD) {
+      setPasswordError('');
+      setPasswordInput('');
+      onUnlock();
+    } else {
+      setPasswordError('Incorrect password. Please try again.');
+    }
   };
 
   const handleFileSelected = async (file: File) => {
@@ -164,14 +187,18 @@ export const AddImageModal: React.FC<AddImageModalProps> = ({
         <div className="px-6 py-5 border-b border-[#e9e8e7] flex items-center justify-between bg-[#fbf9f9]">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-[#d1e4ff] text-[#085f9e] flex items-center justify-center">
-              <span className="material-symbols-outlined">add_photo_alternate</span>
+              <span className="material-symbols-outlined">
+                {isUnlocked ? 'add_photo_alternate' : 'lock'}
+              </span>
             </div>
             <div>
               <h3 className="font-['Hanken_Grotesk'] text-xl font-bold text-[#1b1c1c]">
-                Add Gallery Image
+                {isUnlocked ? 'Add Gallery Image' : 'Password Required'}
               </h3>
               <p className="text-xs text-[#414750] font-['Work_Sans']">
-                Showcase a new welding or fabrication project
+                {isUnlocked
+                  ? 'Showcase a new welding or fabrication project'
+                  : 'Enter the password to add photos to the gallery'}
               </p>
             </div>
           </div>
@@ -186,7 +213,62 @@ export const AddImageModal: React.FC<AddImageModalProps> = ({
           </button>
         </div>
 
-        {/* Form Body */}
+        {!isUnlocked ? (
+          <form onSubmit={handlePasswordSubmit} className="p-6 space-y-5">
+            <div>
+              <label className="block text-xs font-bold uppercase tracking-wider text-[#414750] mb-1.5">
+                Password *
+              </label>
+              <div className="relative">
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  value={passwordInput}
+                  onChange={(e) => {
+                    setPasswordInput(e.target.value);
+                    setPasswordError('');
+                  }}
+                  placeholder="Enter password"
+                  autoFocus
+                  className="w-full px-4 py-2.5 pr-11 rounded-lg border border-[#c1c7d2] text-sm font-['Work_Sans'] text-[#1b1c1c] focus:outline-none focus:border-[#085f9e]"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[#717781] hover:text-[#1b1c1c] transition-colors"
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                >
+                  <span className="material-symbols-outlined text-[20px]">
+                    {showPassword ? 'visibility_off' : 'visibility'}
+                  </span>
+                </button>
+              </div>
+            </div>
+
+            {passwordError && (
+              <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-red-700 text-xs font-medium flex items-center gap-2">
+                <span className="material-symbols-outlined text-[18px]">error</span>
+                <span>{passwordError}</span>
+              </div>
+            )}
+
+            <div className="pt-2 flex items-center justify-end gap-3 border-t border-[#e9e8e7]">
+              <button
+                type="button"
+                onClick={handleClose}
+                className="px-5 py-2.5 rounded-lg border border-[#c1c7d2] text-[#414750] hover:bg-[#efeded] font-['Work_Sans'] font-semibold text-sm transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="px-6 py-2.5 rounded-lg bg-[#085f9e] hover:bg-[#064a7c] text-white font-['Work_Sans'] font-semibold text-sm btn-shadow transition-all flex items-center gap-2"
+              >
+                <span className="material-symbols-outlined text-[18px]">lock_open</span>
+                <span>Unlock</span>
+              </button>
+            </div>
+          </form>
+        ) : (
         <form onSubmit={handleSubmit} className="p-6 space-y-5 overflow-y-auto">
           {/* Source Toggle */}
           <div className="grid grid-cols-2 gap-2 p-1 bg-[#efeded] rounded-lg">
@@ -410,6 +492,7 @@ export const AddImageModal: React.FC<AddImageModalProps> = ({
             </button>
           </div>
         </form>
+        )}
       </div>
     </div>
   );

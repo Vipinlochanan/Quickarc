@@ -14,6 +14,7 @@ export const ProjectsGallery: React.FC<ProjectsGalleryProps> = ({ onSelectProjec
   const [activeProject, setActiveProject] = useState<ProjectItem | null>(null);
   const [showFullGallery, setShowFullGallery] = useState(false);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [isAddUnlocked, setIsAddUnlocked] = useState(false);
   const [customProjects, setCustomProjects] = useState<ProjectItem[]>(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
@@ -176,6 +177,8 @@ export const ProjectsGallery: React.FC<ProjectsGalleryProps> = ({ onSelectProjec
       {/* Add Image Modal */}
       <AddImageModal
         isOpen={isAddModalOpen}
+        isUnlocked={isAddUnlocked}
+        onUnlock={() => setIsAddUnlocked(true)}
         onClose={() => setIsAddModalOpen(false)}
         onAddProject={handleAddProject}
       />

@@ -13,6 +13,7 @@ export interface ProjectItem {
   description: string;
   image: string;
   beforeAfter?: boolean;
+  isCustom?: boolean;
 }
 
 export interface TestimonialItem {

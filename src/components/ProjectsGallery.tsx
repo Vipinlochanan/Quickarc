@@ -1,15 +1,39 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { PROJECTS } from '../data/websiteData';
 import { ProjectItem } from '../types';
 import { ImageModal } from './ImageModal';
+import { AddImageModal } from './AddImageModal';
 
 interface ProjectsGalleryProps {
   onSelectProjectForQuote: (title: string) => void;
 }
 
+const STORAGE_KEY = 'quickarc_custom_gallery_projects';
+
 export const ProjectsGallery: React.FC<ProjectsGalleryProps> = ({ onSelectProjectForQuote }) => {
   const [activeProject, setActiveProject] = useState<ProjectItem | null>(null);
   const [showFullGallery, setShowFullGallery] = useState(false);
+  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [customProjects, setCustomProjects] = useState<ProjectItem[]>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        return Array.isArray(parsed) ? parsed : [];
+      }
+    } catch {
+      // Ignore storage errors and fall back to empty custom list
+    }
+    return [];
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(customProjects));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [customProjects]);
 
   // Additional gallery examples if user clicks "View Full Gallery"
   const extendedProjects: ProjectItem[] = [
@@ -30,14 +54,27 @@ export const ProjectsGallery: React.FC<ProjectsGalleryProps> = ({ onSelectProjec
     }
   ];
 
-  const displayedProjects = showFullGallery ? extendedProjects : PROJECTS;
+  const baseProjects = showFullGallery ? extendedProjects : PROJECTS;
+  const displayedProjects = [...customProjects, ...baseProjects];
+
+  const handleAddProject = (newProject: ProjectItem) => {
+    setCustomProjects((prev) => [newProject, ...prev]);
+  };
+
+  const handleRemoveCustomProject = (e: React.MouseEvent, projectId: string) => {
+    e.stopPropagation();
+    setCustomProjects((prev) => prev.filter((item) => item.id !== projectId));
+    if (activeProject?.id === projectId) {
+      setActiveProject(null);
+    }
+  };
 
   return (
     <section className="py-20 md:py-32 bg-[#fbf9f9]" id="gallery">
       <div className="max-w-[1200px] mx-auto px-4 md:px-10">
         
         {/* Header */}
-        <div className="text-center mb-16 space-y-4">
+        <div className="text-center mb-12 space-y-4">
           <span className="text-[#085f9e] font-['Work_Sans'] font-bold text-xs uppercase tracking-widest px-3 py-1 bg-[#d1e4ff] rounded-md inline-block">
             Our Portfolio
           </span>
@@ -48,6 +85,18 @@ export const ProjectsGallery: React.FC<ProjectsGalleryProps> = ({ onSelectProjec
             A closer look at our mobile welding repairs and custom fabrication across Townsville.
           </p>
           <div className="h-1 w-20 bg-[#4183c4] mx-auto rounded-full"></div>
+        </div>
+
+        {/* Gallery Action Bar */}
+        <div className="flex justify-end mb-6">
+          <button
+            type="button"
+            onClick={() => setIsAddModalOpen(true)}
+            className="inline-flex items-center gap-2 bg-[#085f9e] hover:bg-[#064a7c] text-white px-5 py-2.5 rounded-lg font-['Work_Sans'] font-semibold text-sm btn-shadow transition-all"
+          >
+            <span className="material-symbols-outlined text-[20px]">add_photo_alternate</span>
+            <span>Add Image</span>
+          </button>
         </div>
 
         {/* Grid */}
@@ -69,6 +118,17 @@ export const ProjectsGallery: React.FC<ProjectsGalleryProps> = ({ onSelectProjec
                     <span className="material-symbols-outlined text-2xl">zoom_in</span>
                   </span>
                 </div>
+                {project.isCustom && (
+                  <button
+                    type="button"
+                    onClick={(e) => handleRemoveCustomProject(e, project.id)}
+                    title="Remove image"
+                    aria-label={`Remove ${project.title}`}
+                    className="absolute top-3 right-3 z-10 w-9 h-9 rounded-full bg-black/65 hover:bg-red-600 text-white flex items-center justify-center opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-all shadow-md"
+                  >
+                    <span className="material-symbols-outlined text-[18px]">delete</span>
+                  </button>
+                )}
                 <div className="absolute bottom-3 left-3 bg-black/70 text-white text-xs font-semibold px-2.5 py-1 rounded backdrop-blur-sm">
                   {project.category}
                 </div>
@@ -111,6 +171,13 @@ export const ProjectsGallery: React.FC<ProjectsGalleryProps> = ({ onSelectProjec
         project={activeProject}
         onClose={() => setActiveProject(null)}
         onSelectProjectForQuote={onSelectProjectForQuote}
+      />
+
+      {/* Add Image Modal */}
+      <AddImageModal
+        isOpen={isAddModalOpen}
+        onClose={() => setIsAddModalOpen(false)}
+        onAddProject={handleAddProject}
       />
     </section>
   );
